@@ -5,10 +5,11 @@ on:
     inputs:
       what: { default: a, required: true }
       ref: { default: main, required: true }
+      os: { default: macos-15 }
 permissions: {}
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.os }}
     timeout-minutes: 60
     steps:
       - name: Build
