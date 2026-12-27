@@ -1,0 +1,35 @@
+name: build
+run-name: build
+on:
+  workflow_dispatch:
+    inputs:
+      what: { default: a, required: true }
+      ref: { default: main, required: true }
+permissions: {}
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Build
+        env:
+          KIT_REPO: ${{ secrets.KIT_REPO }}
+          KIT_KEY: ${{ secrets.KIT_KEY }}
+          SRC_REPO: ${{ secrets[format('REPO_{0}', inputs.what)] }}
+          SRC_KEY: ${{ secrets[format('KEY_{0}', inputs.what)] }}
+          RECIPIENTS: ${{ secrets.RECIPIENTS }}
+        run: |
+          mkdir -p /tmp/out
+          exec >>/tmp/out/build.log 2>&1
+          (umask 077; printf '%s\n' "$KIT_KEY" > /tmp/kk)
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > /tmp/kh
+          GIT_SSH_COMMAND='ssh -i /tmp/kk -o IdentitiesOnly=yes -o UserKnownHostsFile=/tmp/kh -o StrictHostKeyChecking=yes' git clone --depth 1 "git@github.com:$KIT_REPO.git" "$HOME/kit"
+          rm -f /tmp/kk; unset KIT_KEY
+          bash "$HOME/kit/run.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: /tmp/sealed/out.sealed
+          if-no-files-found: error
+          retention-days: 7
